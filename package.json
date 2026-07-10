@@ -217,8 +217,33 @@
         "title": "Open debug information",
         "category": "ty",
         "command": "ty.debugInformation"
+      },
+      {
+        "title": "Show code map",
+        "category": "ty",
+        "command": "ty.showCodeMap"
+      },
+      {
+        "title": "Show code map for function at cursor",
+        "category": "ty",
+        "command": "ty.showCodeMapFromCursor"
       }
     ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "ty.showCodeMapFromCursor",
+          "when": "editorLangId == python"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "ty.showCodeMapFromCursor",
+          "when": "editorLangId == python",
+          "group": "navigation"
+        }
+      ]
+    },
     "configurationDefaults": {
       "python.languageServer": "None"
     }
@@ -226,11 +251,13 @@
   "dependencies": {
     "@vscode/python-extension": "^1.0.5",
     "anser": "^2.3.5",
+    "cytoscape": "^3.34.0",
     "fs-extra": "^11.3.0",
     "vscode-languageclient": "^9.0.1",
     "which": "^7.0.0"
   },
   "devDependencies": {
+    "@types/cytoscape": "^3.21.9",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.0.0",
     "@types/vscode": "1.75.0",

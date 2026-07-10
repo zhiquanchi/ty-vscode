@@ -14,5 +14,8 @@
     "noUnusedParameters": true,
     "types": ["fs-extra", "node", "vscode", "which"]
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  // The webview bundle targets the browser (DOM lib, ES modules) and is type-checked by
+  // `src/webview/tsconfig.json` via its webpack entry instead.
+  "exclude": ["src/webview"]
 }

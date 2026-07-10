@@ -19,6 +19,8 @@ import {
 } from "./common/vscodeapi";
 import { createDebugInformationProvider } from "./common/commands";
 import { FULL_DIAGNOSTIC_URI_SCHEME, FullDiagnosticProvider } from "./common/diagnostics";
+import { nodeAtPosition } from "./common/codeMap/graphBuilder";
+import { CodeMapPanel } from "./common/codeMap/panel";
 
 let serverState: ServerState | null = null;
 let restartQueued = false;
@@ -26,6 +28,27 @@ let restartPromise: Promise<void> | null = null;
 
 function getClient(): LanguageClient | undefined {
   return serverState?.client;
+}
+
+/**
+ * The code map is built from LSP call-hierarchy requests; warn instead of showing an empty map
+ * when the server is unavailable or too old to support them.
+ */
+function ensureCallHierarchySupport(serverName: string): boolean {
+  const client = getClient();
+  if (client == null) {
+    vscode.window.showWarningMessage(
+      `The ${serverName} language server is not running; the code map is unavailable.`,
+    );
+    return false;
+  }
+  if (!client.initializeResult?.capabilities.callHierarchyProvider) {
+    vscode.window.showWarningMessage(
+      `The running ${serverName} server does not support call hierarchy requests, which the code map requires. Try upgrading ${serverName}.`,
+    );
+    return false;
+  }
+  return true;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -234,6 +257,28 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }),
     registerCommand(`${serverId}.showServerLogs`, () => {
       outputChannel.show();
+    }),
+    registerCommand(`${serverId}.showCodeMap`, async () => {
+      if (!ensureCallHierarchySupport(serverName)) {
+        return;
+      }
+      await CodeMapPanel.createOrShow(context.extensionUri, serverName, { kind: "workspace" });
+    }),
+    registerCommand(`${serverId}.showCodeMapFromCursor`, async () => {
+      if (!ensureCallHierarchySupport(serverName)) {
+        return;
+      }
+      const editor = vscode.window.activeTextEditor;
+      if (editor == null || editor.document.languageId !== "python") {
+        vscode.window.showWarningMessage("Open a Python file to show a code map for a function.");
+        return;
+      }
+      const node = await nodeAtPosition(editor.document.uri, editor.selection.active);
+      if (node == null) {
+        vscode.window.showWarningMessage("No function or method found at the cursor position.");
+        return;
+      }
+      await CodeMapPanel.createOrShow(context.extensionUri, serverName, { kind: "seed", node });
     }),
     registerLanguageStatusItem(serverId, serverName, `${serverId}.showLogs`),
   );

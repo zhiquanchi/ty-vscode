@@ -45,4 +45,45 @@ const extensionConfig = {
     level: "log", // enables logging required for problem matchers
   },
 };
-module.exports = [extensionConfig];
+
+/** @type WebpackConfig */
+const webviewConfig = {
+  target: "web", // the code map webview runs in a browser context inside VS Code
+  mode: "none",
+
+  entry: "./src/webview/codeMap.ts",
+  output: {
+    path: path.resolve(__dirname, "dist", "webview"),
+    filename: "codeMap.js",
+  },
+  resolve: {
+    extensions: [".ts", ".js"],
+  },
+  module: {
+    rules: [
+      {
+        test: /\.ts$/,
+        exclude: /node_modules/,
+        use: [
+          {
+            loader: "ts-loader",
+            options: {
+              // The webview needs the DOM lib and ES-module output; see the local tsconfig.
+              configFile: path.resolve(__dirname, "src", "webview", "tsconfig.json"),
+            },
+          },
+        ],
+      },
+    ],
+  },
+  devtool: "source-map",
+  performance: {
+    // cytoscape is a large library; the bundle is loaded locally, so size warnings are noise.
+    hints: false,
+  },
+  infrastructureLogging: {
+    level: "log",
+  },
+};
+
+module.exports = [extensionConfig, webviewConfig];
